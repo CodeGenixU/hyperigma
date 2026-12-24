@@ -5,9 +5,9 @@ from typing import Tuple, List, Dict, Optional, Union
 from unicodedata import name
 
 from ..exceptions import ShaftValidationError
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 
-from ..rotor.rotor import Rotor
+from ..rotor import Rotor
 
 class Shaft:
     """Store the ordered rotors used by the Enigma axle."""

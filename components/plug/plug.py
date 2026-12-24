@@ -3,7 +3,7 @@
 from typing import Union, List, Tuple, Dict, Set
 
 from ..exceptions import PlugValidationError
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 
 class Plug:
     """

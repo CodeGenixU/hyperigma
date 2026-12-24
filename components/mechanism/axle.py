@@ -1,10 +1,9 @@
 """Link rotor states and apply Enigma signal transformations."""
 
 
-from ..rotor.rotor import Rotor
-from ..rotor.rotor_state import RotorState
+from ..rotor import RotorState
 from ..exceptions import AxleValidationError
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 from .shaft import Shaft
 
 class Axle:

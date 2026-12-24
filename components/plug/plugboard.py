@@ -3,7 +3,7 @@
 from typing import Dict, Tuple
 
 from ..exceptions import PlugboardValidationError
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 
 from .plug import Plug
 from .plug_registry import PlugRegistry

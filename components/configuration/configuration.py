@@ -11,11 +11,11 @@ from ..exceptions import (
     PlugRegistryValidationError,
     ShaftValidationError,
 )
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 
-from ..character.character_set import CharacterSet
-from ..mechanism.shaft import Shaft
-from ..plug.plug_registry import PlugRegistry
+from ..character import CharacterSet
+from ..mechanism import Shaft
+from ..plug import PlugRegistry
 
 SCHEMA = {
     "characters": List[str],

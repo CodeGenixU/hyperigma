@@ -3,7 +3,7 @@
 from typing import Optional
 
 from ..exceptions import RotorStateValidationError
-from ..DTO.invalid_values import InvalidValue
+from ..DTO import InvalidValue
 from .rotor import Rotor
 
 class RotorState:
@@ -25,7 +25,7 @@ class RotorState:
         Args:
             rotor (Rotor): Reusable Rotor object.
             position (int): Rotor position index (0 = rightmost/fastest rotor).
-            pointer (int): Initial pointer offset (0 <= pointer < rotor.size).
+            initial_position (int): Initial position of the rotor.
             rotation_base (int): Base value for stepping calculation.
             name (Optional[str]): Optional name for this rotor state instance.
         """
@@ -68,9 +68,9 @@ class RotorState:
         self.rotor = rotor
         self.position = position
         self.rotation_base = rotation_base if rotation_base > 0 else rotor.size
-        self.size = len(rotor)
+        self.size = rotor.size
         self.name = name or rotor.name
-        self.pointer = initial_position % self.rotation_base ** self.position
+        self.pointer = initial_position // (self.rotation_base ** self.position)
         self.next: Optional['RotorState'] = None  # Link to the next RotorState in the Axle chain
         self.prev: Optional['RotorState'] = None  # Link to the previous RotorState in the Axle chain
 

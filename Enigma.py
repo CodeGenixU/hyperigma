@@ -1,9 +1,6 @@
 import logging
 
-from components.configuration.configuration import Configuration
-from components.exceptions import InvalidCharacterError, ValidationError
-from components.mechanism.axle import Axle
-from components.plug.plugboard import Plugboard
+from .components import Configuration, InvalidCharacterError, ValidationError, Axle, Plugboard, CharacterSet
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -136,12 +133,3 @@ class Enigma:
         """
         return self.encode(text)
     
-if __name__ == "__main__":
-    # Example usage
-    config = Configuration("configure.json")
-    enigma1 = Enigma(config)
-    enigma2 = Enigma(config)  # Separate instance for decoding    
-    message = "HELLOWORLD1234564Ukar"
-    encoded_message = enigma1.encode(message)
-    decoded_message = enigma2.decode(encoded_message)
-    print(f"Original: {message}, Encoded: {encoded_message}, Decoded: {decoded_message}")
