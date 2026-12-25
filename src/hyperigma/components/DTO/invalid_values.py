@@ -1,7 +1,8 @@
 """Define validation error details shared by configuration components."""
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
+
 
 @dataclass
 class InvalidValue:
@@ -16,8 +17,8 @@ class InvalidValue:
     """
     field: str
     message: str
-    extra_info: Optional[Any] = None
-    code: Optional[str] = None
+    extra_info: Any | None = None
+    code: str | None = None
 
     def __str__(self) -> str:
         """Format the validation error for display.

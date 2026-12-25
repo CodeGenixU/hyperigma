@@ -1,10 +1,10 @@
 """Track the active position and behavior of a rotor."""
 
-from typing import Optional
 
-from ..exceptions import RotorStateValidationError
 from ..DTO import InvalidValue
+from ..exceptions import RotorStateValidationError
 from .rotor import Rotor
+
 
 class RotorState:
     """
@@ -17,7 +17,7 @@ class RotorState:
         position: int = 0,
         rotation_base: int = 0,
         initial_position: int = 0,
-        name: Optional[str] = None
+        name: str | None = None
     ) -> None:
         """
         Initialize RotorState.
@@ -38,7 +38,7 @@ class RotorState:
                     message="Expected a Rotor instance",
                 )],
             )
-        if not isinstance(position, int) or position < 0:
+        if not isinstance(position, int) or isinstance(position, bool) or position < 0:
             raise RotorStateValidationError(
                 "Invalid rotor state position",
                 errors=[InvalidValue(
@@ -47,7 +47,7 @@ class RotorState:
                     message="Position must be a non-negative integer",
                 )],
             )
-        if not isinstance(rotation_base, int) or rotation_base < 0:
+        if not isinstance(rotation_base, int) or isinstance(rotation_base, bool) or rotation_base < 0:
             raise RotorStateValidationError(
                 "Invalid rotor state rotation base",
                 errors=[InvalidValue(
@@ -56,13 +56,13 @@ class RotorState:
                     message="Rotation base must be a non-negative integer",
                 )],
             )
-        if not isinstance(initial_position, int):
+        if not isinstance(initial_position, int) or isinstance(initial_position, bool) or initial_position < 0:
             raise RotorStateValidationError(
                 "Invalid rotor state initial position",
                 errors=[InvalidValue(
                     field="initial_position",
-                    code="invalid_type",
-                    message="Initial position must be an integer",
+                    code="invalid_value",
+                    message="Initial position must be a non-negative integer",
                 )],
             )
         self.rotor = rotor
@@ -70,9 +70,9 @@ class RotorState:
         self.rotation_base = rotation_base if rotation_base > 0 else rotor.size
         self.size = rotor.size
         self.name = name or rotor.name
-        self.pointer = initial_position // (self.rotation_base ** self.position)
-        self.next: Optional['RotorState'] = None  # Link to the next RotorState in the Axle chain
-        self.prev: Optional['RotorState'] = None  # Link to the previous RotorState in the Axle chain
+        self.pointer = (initial_position // (self.rotation_base ** self.position)) % self.rotation_base
+        self.next: RotorState | None = None  # Link to the next RotorState in the Axle chain
+        self.prev: RotorState | None = None  # Link to the previous RotorState in the Axle chain
 
     def rotate(self, steps: int = 1) -> None:
         """Advance the rotor pointer.
@@ -82,7 +82,7 @@ class RotorState:
         """
         self.pointer = (self.pointer + steps) % self.rotation_base
 
-    def fcode(self, n: int) -> int:
+    def forward(self, n: int) -> int:
         """Encode an index through the rotor forward.
 
         Args:
@@ -91,9 +91,9 @@ class RotorState:
         Returns:
             The transformed index.
         """
-        return self.rotor.fcode(n, self.pointer)
+        return self.rotor.forward(n, self.pointer)
 
-    def bcode(self, n: int) -> int:
+    def backward(self, n: int) -> int:
         """Encode an index through the rotor backward.
 
         Args:
@@ -102,7 +102,7 @@ class RotorState:
         Returns:
             The transformed index.
         """
-        return self.rotor.bcode(n, self.pointer)
+        return self.rotor.backward(n, self.pointer)
 
     def __repr__(self) -> str:
         """Represent the rotor state for debugging."""

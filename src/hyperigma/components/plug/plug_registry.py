@@ -1,11 +1,10 @@
 """Assemble and validate plug cycles before machine construction."""
 
-from typing import List, Optional, Union, Dict, Set, Tuple
 
-from ..exceptions import PlugRegistryValidationError
 from ..DTO import InvalidValue
-
+from ..exceptions import PlugRegistryValidationError
 from .plug import Plug
+
 
 class PlugRegistry:
     """
@@ -13,22 +12,22 @@ class PlugRegistry:
 
     A registry is handed to :class:`Plugboard` when the machine is built.
     """
-    def __init__(self, plugs: Optional[Union[List[Plug], Tuple[Plug, ...], List[str], Tuple[str, ...]]] = None) -> None:
+    def __init__(self, plugs: list[Plug] | tuple[Plug, ...] | list[str] | tuple[str, ...] | None = None) -> None:
         """
         Initialize the PlugRegistry.
         
         Args:
             plugs (Optional[List[Plug]]): List of Plug objects.
         """
-        self.plugs: List[Plug] = []
-        self._char_map: Dict[str, Plug] = {}
-        self._char_set: Set[str] = set()
+        self.plugs: list[Plug] = []
+        self._char_map: dict[str, Plug] = {}
+        self._char_set: set[str] = set()
         
-        errors = PlugRegistry.test(plugs) if plugs else []
+        errors = PlugRegistry.test(plugs) if plugs is not None else []
         if errors:
             raise PlugRegistryValidationError("Invalid plugboard", errors=errors)
-        
-        if plugs:
+
+        if plugs is not None:
             for i in plugs:
                 item = i if isinstance(i, Plug) else Plug(i)
                 self.add_plug(item)
@@ -76,7 +75,7 @@ class PlugRegistry:
             self._char_map[char] = plug
             self._char_set.add(char)
 
-    def characters(self) -> Set[str]:
+    def characters(self) -> set[str]:
         """Return all characters registered in the plug cycles.
 
         Returns:
@@ -85,7 +84,7 @@ class PlugRegistry:
         return set(self._char_set)
 
     @staticmethod
-    def test(plugs: Union[List[Plug], Tuple[Plug, ...], List[str], Tuple[str, ...]]) -> List[InvalidValue]:
+    def test(plugs: list[Plug] | tuple[Plug, ...] | list[str] | tuple[str, ...]) -> list[InvalidValue]:
         """Validate plug cycles for duplicates and conflicts.
 
         Args:
@@ -102,8 +101,8 @@ class PlugRegistry:
                 message="PlugRegistry must be a list or tuple",
             )]
 
-        seen_chars: Set[str] = set()
-        errors: List[InvalidValue] = []
+        seen_chars: set[str] = set()
+        errors: list[InvalidValue] = []
 
         for index, item in enumerate(plugs):
 
@@ -119,7 +118,7 @@ class PlugRegistry:
             if cycle_errors:
                 continue
 
-            cycle_chars: Set[str] = set()
+            cycle_chars: set[str] = set()
             for char in cycle:
                 if char in cycle_chars:
                     errors.append(InvalidValue(
@@ -146,4 +145,4 @@ class PlugRegistry:
 
     def __str__(self) -> str:
         """Return a readable description of the plugboard."""
-        return f"PlugRegistry with plugs: {', '.join([p.plug for p in self.plugs])}"
+        return f"PlugRegistry with plugs: {', '.join(''.join(p.plug) for p in self.plugs)}"

@@ -1,16 +1,16 @@
 """Represent and validate immutable rotor wiring permutations."""
 
-from typing import List, Optional, Union, Dict, Set, Tuple
 
-from ..exceptions import RotorValidationError
 from ..DTO import InvalidValue
+from ..exceptions import RotorValidationError
+
 
 class Rotor:
     """
     Reusable component representing an immutable rotor wiring specification.
     Stateless with respect to machine position/stepping.
     """
-    def __init__(self, wiring: Union[List[int], Tuple[int, ...]], size: Optional[int] = None, name: Optional[str] = None) -> None:
+    def __init__(self, wiring: list[int] | tuple[int, ...], size: int | None = None, name: str | None = None) -> None:
         """
         Initialize the Rotor with wiring indices.
         
@@ -37,7 +37,7 @@ class Rotor:
 
         self.reverse_rotor = tuple(reverse_rotor)
 
-    def fcode(self, n: int, pointer: int) -> int:
+    def forward(self, n: int, pointer: int) -> int:
         """Encode an index through the rotor forward.
 
         Args:
@@ -51,7 +51,7 @@ class Rotor:
         output_shifted = self.rotor[input_index]
         return (output_shifted - pointer) % self.size
 
-    def bcode(self, n: int, pointer: int) -> int:
+    def backward(self, n: int, pointer: int) -> int:
         """Encode an index through the rotor backward.
 
         Args:
@@ -66,7 +66,7 @@ class Rotor:
         return (output_shifted - pointer) % self.size
 
     @staticmethod
-    def test(rotor: List[int], size: int) -> List[InvalidValue]:
+    def test(rotor: list[int], size: int) -> list[InvalidValue]:
         """Validate rotor wiring as a permutation.
 
         Args:

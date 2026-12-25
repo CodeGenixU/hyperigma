@@ -223,3 +223,7 @@ __marimo__/
 components/configuration/temp.py
 __pycache__/
 .github
+
+docs/HYPERIGMA_PACKAGING_AND_TEST_SUITE_PLAN.md
+memory.md
+tasks.md

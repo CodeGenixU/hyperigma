@@ -1,18 +1,15 @@
 """Assemble and validate the ordered rotor shaft."""
 
-from email import errors
-from typing import Tuple, List, Dict, Optional, Union
-from unicodedata import name
 
-from ..exceptions import ShaftValidationError
 from ..DTO import InvalidValue
-
+from ..exceptions import ShaftValidationError
 from ..rotor import Rotor
+
 
 class Shaft:
     """Store the ordered rotors used by the Enigma axle."""
 
-    def __init__(self, n : int, sequence : Union[List[str], List[Rotor], Tuple[str, ...], Tuple[Rotor, ...]], rotors: Optional[Union[Dict[str, Rotor], Dict[str, List[int]]]] = None) -> None:
+    def __init__(self, n : int, sequence : list[str] | list[Rotor] | tuple[str, ...] | tuple[Rotor, ...], rotors: dict[str, Rotor] | dict[str, list[int]] | None = None) -> None:
         """Initialize a shaft from rotor names or Rotor objects.
 
         Args:
@@ -60,7 +57,7 @@ class Shaft:
 
 
     @staticmethod
-    def test(n: int, sequence: Union[List[str], List[Rotor], Tuple[str, ...], Tuple[Rotor, ...]], rotors: Optional[Union[Dict[str, Rotor], Dict[str, List[int]]]] = None) -> List[InvalidValue]:
+    def test(n: int, sequence: list[str] | list[Rotor] | tuple[str, ...] | tuple[Rotor, ...], rotors: dict[str, Rotor] | dict[str, list[int]] | None = None) -> list[InvalidValue]:
         """Validate a proposed rotor shaft.
 
         Args:
@@ -74,7 +71,7 @@ class Shaft:
 
         errors = []
 
-        if not isinstance(n, int) or n <= 0:
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
             return [InvalidValue(
                 field="shaft.size",
                 code="invalid_size",
@@ -135,5 +132,4 @@ class Shaft:
 
     def get(self):
         """Yield rotors in shaft order."""
-        for i in self.sequence:
-            yield i
+        yield from self.sequence

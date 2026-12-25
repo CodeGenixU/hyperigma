@@ -1,14 +1,14 @@
 import logging
 
-from .components import Configuration, InvalidCharacterError, ValidationError, Axle, Plugboard, CharacterSet
+from ..components import (
+    Axle,
+    Configuration,
+    InvalidCharacterError,
+    Plugboard,
+    ValidationError,
+)
 
-# Configure logging
 logger = logging.getLogger(__name__)
-if not logger.handlers:
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
 
 class Enigma:
     """Coordinate the configured rotors and plugboard for Enigma encoding."""
@@ -38,7 +38,7 @@ class Enigma:
 
         if not config.validate():
             raise ValidationError("Invalid Enigma configuration")
-        self.characterSet = config.characters
+        self.character_set = config.characters
         self.pointer = config.iteration
         self.size = config.size
         self.factor = config.factor
@@ -46,7 +46,7 @@ class Enigma:
         self.plugboard = Plugboard(config.registry)
 
         # Log initialization
-        logger.info(f"Enigma initialized")
+        logger.info("Enigma initialized")
 
     def reflector(self, index: int) -> int:
         """
@@ -60,7 +60,7 @@ class Enigma:
         """
         return (self.size - 1) - index
     
-    def main(self, char: str) -> str:
+    def encode_char(self, char: str) -> str:
         """
         Encode one character and advance the machine.
         
@@ -74,36 +74,31 @@ class Enigma:
             InvalidCharacterError: If character is not in configured character set.
         """
 
-        if char not in self.characterSet:
-            raise InvalidCharacterError(f"Character '{char}' is not in the configured character set")
+        if char not in self.character_set:
+            raise InvalidCharacterError(
+                f"Character '{char}' is not in the configured character set"
+            )
 
         # 1. Plugboard forward mapping
-        c1 = self.plugboard.fplug(char)
-        #print(f"Plugboard forward mapping: {char} -> {c1}")
+        c1 = self.plugboard.forward(char)
 
         # 2. Convert character to index
-        idx = self.characterSet.fcode(c1)
-        #print(f"Character to index: {c1} -> {idx}")
+        idx = self.character_set.to_index(c1)
 
         # 3. Pass forward through rotor states (from position 0 to N-1)
-        r1 = self.axle.fcode(idx)
-        #print(f"Forward rotor mapping: {idx} -> {r1}")
+        r1 = self.axle.forward(idx)
 
         # 4. Reflector pass (reverses signal)
         refl = self.reflector(r1)
-        #print(f"Reflector mapping: {r1} -> {refl}")
 
         # 5. Pass backward through rotor states (from position N-1 down to 0)
-        r2 = self.axle.bcode(refl)
-        #print(f"Backward rotor mapping: {refl} -> {r2}")
+        r2 = self.axle.backward(refl)
 
         # 6. Convert index back to character
-        c2 = self.characterSet.bcode(r2)
-        #print(f"Index to character: {r2} -> {c2}")
+        c2 = self.character_set.to_character(r2)
 
         # 7. Plugboard backward mapping
-        final_char = self.plugboard.bplug(c2)
-        #print(f"Plugboard backward mapping: {c2} -> {final_char}")
+        final_char = self.plugboard.backward(c2)
 
         self.pointer += 1  # Increment pointer for next character
         # 8. Step rotors for next character
@@ -120,7 +115,7 @@ class Enigma:
         Returns:
             The encoded text.
         """
-        return ''.join(self.main(c) for c in text)
+        return "".join(self.encode_char(c) for c in text)
 
     def decode(self, text: str) -> str:
         """Decode a complete text string using the same reversible process.

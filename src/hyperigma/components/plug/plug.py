@@ -1,16 +1,16 @@
 """Represent and validate a single cyclic plugboard mapping."""
 
-from typing import Union, List, Tuple, Dict, Set
 
-from ..exceptions import PlugValidationError
 from ..DTO import InvalidValue
+from ..exceptions import PlugValidationError
+
 
 class Plug:
     """
     Reusable component representing a single plugboard cycle.
     Swaps characters cyclically before and after rotor processing.
     """
-    def __init__(self, plug_cycle: Union[List[str], Tuple[str, ...], str]) -> None:
+    def __init__(self, plug_cycle: list[str] | tuple[str, ...] | str) -> None:
         """
         Initialize the plugboard cycle with constant-time lookup tables.
         
@@ -28,11 +28,11 @@ class Plug:
         n = len(plug_cycle)
 
         # Forward mapping: char -> next char in cycle
-        self._f_map: Dict[str, str] = {plug_cycle[i]: plug_cycle[(i + 1) % n] for i in range(n)}
+        self._f_map: dict[str, str] = {plug_cycle[i]: plug_cycle[(i + 1) % n] for i in range(n)}
         # Backward mapping: char -> previous char in cycle
-        self._b_map: Dict[str, str] = {plug_cycle[i]: plug_cycle[(i - 1) % n] for i in range(n)}
+        self._b_map: dict[str, str] = {plug_cycle[i]: plug_cycle[(i - 1) % n] for i in range(n)}
 
-    def fplug(self, character: str) -> str:
+    def forward(self, character: str) -> str:
         """Swap a character in the forward direction.
 
         Args:
@@ -43,7 +43,7 @@ class Plug:
         """
         return self._f_map.get(character, character)
 
-    def bplug(self, character: str) -> str:
+    def backward(self, character: str) -> str:
         """Swap a character in the backward direction.
 
         Args:
@@ -54,7 +54,7 @@ class Plug:
         """
         return self._b_map.get(character, character)
 
-    def isplug(self, character: str) -> bool:
+    def contains(self, character: str) -> bool:
         """Check whether a character belongs to this cycle.
 
         Args:
@@ -66,7 +66,7 @@ class Plug:
         return character in self.plug
 
     @staticmethod
-    def test(cycle: Union[List[str], Tuple[str, ...]]) -> List[InvalidValue]:
+    def test(cycle: list[str] | tuple[str, ...]) -> list[InvalidValue]:
         """Validate a plugboard cycle.
 
         Args:

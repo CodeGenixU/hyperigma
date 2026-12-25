@@ -1,45 +1,42 @@
 # Hyperigma
 
-Hyperigma is a dependency-free Python implementation of an Enigma-style
-machine. It transforms configured characters through a plugboard, an ordered
-rotor assembly, a complement reflector, and the reverse rotor path.
+Hyperigma is a dependency-free Python framework for experimenting with
+configurable classical cipher machines. Its initial machine model is an
+Enigma-style machine that transforms configured characters through a plugboard,
+an ordered rotor assembly, a complement reflector, and the reverse rotor path.
 
 The machine is stateful: encoding advances the rotor positions after every
 character. Decoding uses the same reversible operation, so independent
 operations should use separate `Enigma` instances.
 
+> **Disclaimer:** Hyperigma is an educational and experimental classical cipher
+> framework, not modern secure cryptography.
+
 ## Requirements
 
-- Python 3
+- Python `>= 3.10`
+- Zero runtime dependencies
 
-The project has no package manifest, external runtime dependencies, or
-committed test suite.
+## Installation
 
-## Run the example
-
-From the repository root:
+Install from source in editable mode (with test and dev tools):
 
 ```bash
-python3 Enigma.py
+python -m pip install -e ".[test,dev]"
 ```
 
-The script loads `configure.json`, encodes a message, decodes it with a
-separate machine instance, and prints the original, encoded, and decoded
-messages.
-
-Check Python syntax with:
+Or install only the core package:
 
 ```bash
-python3 -m compileall -q Enigma.py components
+python -m pip install .
 ```
 
-## Use the machine
+## Quick start
 
 ```python
-from Enigma import Enigma
-from components.configuration.configuration import Configuration
+from hyperigma import Configuration, Enigma
 
-config = Configuration("configure.json")
+config = Configuration("examples/configurations/example.json")
 
 encoder = Enigma(config)
 encoded = encoder.encode("HELLOWORLD1234564Ukar")
@@ -50,14 +47,19 @@ decoded = decoder.decode(encoded)
 assert decoded == "HELLOWORLD1234564Ukar"
 ```
 
-`Enigma` accepts a validated `Configuration` object. Passing the configuration
-file path directly to `Enigma` is not supported; construct `Configuration`
-first.
+You can also run the included example script:
+
+```bash
+python examples/basic_machine.py
+```
+
+`Enigma` accepts a validated `Configuration` object. Passing a file path
+directly to `Enigma` is not supported; construct `Configuration` first.
 
 ## Configuration
 
-`configure.json` is the working configuration example. Its top-level fields
-are:
+See [`examples/configurations/example.json`](examples/configurations/example.json)
+for a complete working example. Its top-level fields are:
 
 ```json
 {
@@ -76,60 +78,74 @@ are:
 }
 ```
 
-- `characters` defines the character domain used by the machine.
-- `plugs` defines cyclic plug paths. Every character may belong to at most one
-  path, and every plug character must exist in `characters`.
-- `rotors` maps rotor names to integer wiring permutations.
-- `setting.sequence` selects the rotor order.
-- `setting.iteration` sets the initial machine pointer.
-- `setting.factor` is an integer configuration setting stored by
-  `Configuration`.
-
-Each rotor wiring must be a permutation of the indices from `0` through
-`len(characters) - 1`.
+- `characters` defines the non-empty character domain used by the machine.
+- `plugs` defines disjoint cyclic plug paths. Every character may belong to at
+  most one path, and every plug character must exist in `characters`.
+- `rotors` maps rotor names to integer wiring permutations of `0..len(characters)-1`.
+- `setting.sequence` selects the non-empty rotor order.
+- `setting.iteration` sets the non-negative initial machine pointer.
+- `setting.factor` sets the positive integer rotation base for rotor stepping.
 
 ## Components
 
-- `Configuration` loads JSON or dictionaries and assembles the machine.
-- `CharacterSet` validates characters and converts between characters and
-  integer indices.
+See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) for the complete reference of
+every class, method, input/output type, exception, and signal-flow detail.
+
+- `Configuration` loads JSON files or dictionaries and assembles the machine.
+- `CharacterSet` validates characters and converts between characters and indices.
 - `Plug` represents one cyclic plug mapping.
 - `PlugRegistry` is the mutable setup-time collection of plug cycles.
-- `Plugboard` is the finalized runtime snapshot created from a registry.
+- `Plugboard` is the immutable runtime snapshot created from a registry.
 - `Rotor` stores immutable forward and reverse wiring.
-- `RotorState` stores a rotor's current position.
+- `RotorState` stores a rotor's active position.
 - `Shaft` validates and orders rotors.
-- `Axle` links rotor states, performs forward and reverse traversal, and steps
-  the rotors.
+- `Axle` links rotor states, performs forward and reverse traversal, and steps rotors.
 - `Enigma` coordinates the complete transformation.
 
-## Validation and errors
+## Development
 
-Configuration and components validate their own inputs before use. Validation
-failures use component-specific exception classes and structured
-`InvalidValue` details. Each detail can include:
+Run the test suite:
 
-- `field`: the invalid field or component
-- `code`: a machine-readable failure category
-- `message`: a human-readable explanation
-- `extra_info`: additional context such as conflicting values
+```bash
+pytest
+```
 
-The exception modules are under `components/exceptions/`. Independent
-components can therefore be validated and used without treating every failure
-as a configuration error.
+Run linting:
+
+```bash
+ruff check src tests examples
+```
+
+Build distributions:
+
+```bash
+python -m build
+python -m twine check dist/*
+```
 
 ## Project layout
 
 ```text
-Enigma.py
-configure.json
-components/
-├── character/
-├── configuration/
-├── exceptions/
-├── mechanism/
-├── plug/
-└── rotor/
+pyproject.toml
+src/hyperigma/
+├── __init__.py
+├── machine/
+│   └── enigma.py
+└── components/
+    ├── character/
+    ├── configuration/
+    ├── DTO/
+    ├── exceptions/
+    ├── mechanism/
+    ├── plug/
+    └── rotor/
+examples/
+├── basic_machine.py
+└── configurations/example.json
+tests/
+├── conftest.py
+├── unit/
+└── integration/
 ```
 
 ## License

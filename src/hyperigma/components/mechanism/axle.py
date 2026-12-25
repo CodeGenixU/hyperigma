@@ -1,10 +1,11 @@
 """Link rotor states and apply Enigma signal transformations."""
 
 
-from ..rotor import RotorState
-from ..exceptions import AxleValidationError
 from ..DTO import InvalidValue
+from ..exceptions import AxleValidationError
+from ..rotor import RotorState
 from .shaft import Shaft
+
 
 class Axle:
     """
@@ -35,7 +36,7 @@ class Axle:
 
         temp = None
         for i, rotor in enumerate(shaft.get(), start=0):
-            temp = RotorState(rotor, i, rotation_base, initial_position)
+            temp = RotorState(rotor, i, self.rotation_base, initial_position)
             if self.head is None:
                 self.head = self.tail = temp
             else:
@@ -54,7 +55,7 @@ class Axle:
             yield temp
             temp = temp.next
 
-    def fcode(self, n: int):
+    def forward(self, n: int):
         """Pass an index through rotors in forward order.
 
         Args:
@@ -66,12 +67,12 @@ class Axle:
 
         temp = self.head
         while temp:
-            n = temp.fcode(n)
+            n = temp.forward(n)
             temp = temp.next
 
         return n
 
-    def bcode(self, n: int):
+    def backward(self, n: int):
         """Pass an index through rotors in reverse order.
 
         Args:
@@ -82,7 +83,7 @@ class Axle:
         """
         temp = self.tail
         while temp:
-            n = temp.bcode(n)
+            n = temp.backward(n)
             temp = temp.prev
         return n
 

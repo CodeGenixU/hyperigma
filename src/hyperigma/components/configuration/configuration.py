@@ -1,9 +1,10 @@
 """Load, validate, and assemble Enigma machine configuration."""
 
-from typing import List, Dict, Union, Optional
 import json
 from pathlib import Path
 
+from ..character import CharacterSet
+from ..DTO import InvalidValue
 from ..exceptions import (
     CharacterSetValidationError,
     ConfigurationLoadError,
@@ -11,29 +12,15 @@ from ..exceptions import (
     PlugRegistryValidationError,
     ShaftValidationError,
 )
-from ..DTO import InvalidValue
-
-from ..character import CharacterSet
 from ..mechanism import Shaft
 from ..plug import PlugRegistry
-
-SCHEMA = {
-    "characters": List[str],
-    "plugs": List[str],
-    "rotors": Dict[str, List[int]],
-    "setting": {
-        "sequence": List[str],
-        "iteration": int,
-        "factor": int,
-    },
-}
 
 
 class Configuration:
     """
     Data structure for loading, parsing, and validating Enigma machine configuration.
     """
-    def __init__(self, config: Optional[Union[dict, str, Path]] = None) -> None:
+    def __init__(self, config: dict | str | Path | None = None) -> None:
         """
         Initialize Configuration from a dictionary or JSON file path.
         
@@ -59,7 +46,7 @@ class Configuration:
                 raise TypeError("Config must be a dict, Path or str.")
 
     @staticmethod
-    def _read_json_file(file_path: Union[str, Path]) -> dict:
+    def _read_json_file(file_path: str | Path) -> dict:
         """Read a JSON configuration file.
 
         Args:
@@ -72,10 +59,10 @@ class Configuration:
             ConfigurationError: If the file cannot be read or decoded.
         """
         try:
-            with open(file_path, 'r', encoding='utf-8') as f:
+            with open(file_path, encoding='utf-8') as f:
                 return json.load(f)
-        except FileNotFoundError:
-            raise ConfigurationLoadError(f"Configuration file not found: {file_path}")
+        except FileNotFoundError as e:
+            raise ConfigurationLoadError(f"Configuration file not found: {file_path}") from e
         except json.JSONDecodeError as e:
             raise ConfigurationLoadError(
                 f"Invalid JSON in configuration file '{file_path}' "
@@ -95,35 +82,35 @@ class Configuration:
         """
         # Perform comprehensive pretest
         
-        errors = []
-        errors.extend(Configuration.schemaValidate(config))
+        errors = Configuration.validate_schema(config)
         if errors:
             raise ConfigurationValidationError("Invalid configuration", errors=errors)
 
-        self.factor = config["setting"].get("factor", 0) 
-        self.iteration = config["setting"].get("iteration", 0)
+        char_errors = CharacterSet.test(config["characters"])
+        if char_errors:
+            raise CharacterSetValidationError("Invalid character set", errors=char_errors)
 
-        errors.extend(CharacterSet.test(config["characters"]))
-        if errors:
-            raise CharacterSetValidationError("Invalid character set", errors=errors)
-        else :
-            self.add_characters(CharacterSet(config["characters"]))
+        plug_errors = PlugRegistry.test(config["plugs"])
+        if plug_errors:
+            raise PlugRegistryValidationError("Invalid plugregistry", errors=plug_errors)
 
+        character_set = CharacterSet(config["characters"])
+        registry = PlugRegistry(config["plugs"])
 
-        errors.extend(PlugRegistry.test(config["plugs"]))
-        if errors:
-            raise PlugRegistryValidationError("Invalid plugregistry", errors=errors)
-        else:
-            self.add_plugregistry(PlugRegistry(config["plugs"]))
+        shaft_errors = Shaft.test(len(character_set), config["setting"]["sequence"], config["rotors"])
+        if shaft_errors:
+            raise ShaftValidationError("Invalid rotor assembly", errors=shaft_errors)
 
-        errors.extend(Shaft.test(self.size, config["setting"]["sequence"], config["rotors"]))
-        if errors:
-            raise ShaftValidationError("Invalid rotor assembly", errors=errors)
-        else:
-            self.add_shaft(Shaft(self.size, config["setting"]["sequence"], config["rotors"]))
+        shaft = Shaft(len(character_set), config["setting"]["sequence"], config["rotors"])
+
+        self.add_characters(character_set)
+        self.add_plug_registry(registry)
+        self.add_shaft(shaft)
+        self.factor = config["setting"]["factor"]
+        self.iteration = config["setting"]["iteration"]
 
     @staticmethod
-    def schemaValidate(config: dict) -> List[InvalidValue]:
+    def validate_schema(config: dict) -> list[InvalidValue]:
             """Validate a configuration dictionary against the expected schema.
 
             Args:
@@ -181,48 +168,67 @@ class Configuration:
                             code="missing_key",
                             message=f"Missing setting key '{s_key}'",
                         ))
-                    elif s_key == "iteration" and not isinstance(setting[s_key], int):
-                        errors.append(InvalidValue(
-                            field="setting.iteration",
-                            code="invalid_type",
-                            message="'iteration' must be an integer",
-                        ))
-                    elif s_key == "factor" and not isinstance(setting[s_key], int):
-                        errors.append(InvalidValue(
-                            field="setting.factor",
-                            code="invalid_type",
-                            message="'factor' must be an integer",
-                        ))
-                    elif s_key == "sequence" and not isinstance(setting[s_key], (list, tuple)):
-                        errors.append(InvalidValue(
-                            field="setting.sequence",
-                            code="invalid_type",
-                            message="'sequence' must be a list",
-                        ))
-                
-                sequence = setting.get("sequence")
-                if not isinstance(sequence, (list, tuple)) or not all(isinstance(i, str) for i in sequence):
-                    errors.append(InvalidValue(
-                        field="setting.sequence",
-                        code="invalid_type",
-                        message="'sequence' must be a list",
-                    ))
-                elif isinstance(rotors, dict):
-                    for i in sequence:
-                        if i not in rotors:
+                    elif s_key == "iteration":
+                        val = setting[s_key]
+                        if not isinstance(val, int) or isinstance(val, bool):
                             errors.append(InvalidValue(
-                                field=f"setting.sequence[{i}]",
-                                code="unknown_rotor",
-                                message=f"Rotor '{i}' not defined in 'rotors'",
+                                field="setting.iteration",
+                                code="invalid_type",
+                                message="'iteration' must be an integer",
                             ))
-                        else:
-                            wiring = rotors.get(i)
-                            if not isinstance(wiring, (list, tuple)) or not all(isinstance(j, int) for j in wiring):
-                                errors.append(InvalidValue(
-                                    field=f"rotors.{i}",
-                                    code="invalid_type",
-                                    message="Rotor wiring must be a list of integers",
-                                ))
+                        elif val < 0:
+                            errors.append(InvalidValue(
+                                field="setting.iteration",
+                                code="out_of_range",
+                                message="'iteration' must be non-negative",
+                            ))
+                    elif s_key == "factor":
+                        val = setting[s_key]
+                        if not isinstance(val, int) or isinstance(val, bool):
+                            errors.append(InvalidValue(
+                                field="setting.factor",
+                                code="invalid_type",
+                                message="'factor' must be an integer",
+                            ))
+                        elif val <= 0:
+                            errors.append(InvalidValue(
+                                field="setting.factor",
+                                code="out_of_range",
+                                message="'factor' must be a positive integer",
+                            ))
+                    elif s_key == "sequence":
+                        sequence = setting[s_key]
+                        if not isinstance(sequence, (list, tuple)) or not all(isinstance(i, str) for i in sequence):
+                            errors.append(InvalidValue(
+                                field="setting.sequence",
+                                code="invalid_type",
+                                message="'sequence' must be a list of strings",
+                            ))
+                        elif len(sequence) == 0:
+                            errors.append(InvalidValue(
+                                field="setting.sequence",
+                                code="empty_sequence",
+                                message="'sequence' cannot be empty",
+                            ))
+                        elif isinstance(rotors, dict):
+                            for i in sequence:
+                                if i not in rotors:
+                                    errors.append(InvalidValue(
+                                        field=f"setting.sequence[{i}]",
+                                        code="unknown_rotor",
+                                        message=f"Rotor '{i}' not defined in 'rotors'",
+                                    ))
+                                else:
+                                    wiring = rotors.get(i)
+                                    if (
+                                        not isinstance(wiring, (list, tuple))
+                                        or not all(isinstance(j, int) and not isinstance(j, bool) for j in wiring)
+                                    ):
+                                        errors.append(InvalidValue(
+                                            field=f"rotors.{i}",
+                                            code="invalid_type",
+                                            message="Rotor wiring must be a list of integers",
+                                        ))
                 
             characters = config.get("characters")
             if not isinstance(characters, (list, tuple)) or not all(True if isinstance(i, str) and len(i) == 1 else False for i in characters):
@@ -263,7 +269,7 @@ class Configuration:
         self.characters = character
         self.size = len(character)
 
-    def add_plugregistry(self,registry: PlugRegistry) -> None:
+    def add_plug_registry(self, registry: PlugRegistry) -> None:
         """Add a plug registry to the configuration.
 
         Args:
@@ -360,12 +366,14 @@ class Configuration:
             True when the configuration is complete and valid.
         """
 
-        if self.characters is None or isinstance(self.characters, CharacterSet) == False:
+        if self.characters is None or not isinstance(self.characters, CharacterSet):
             return False
-        if self.registry is None or isinstance(self.registry, PlugRegistry) == False:
+        if self.registry is None or not isinstance(self.registry, PlugRegistry):
             return False
-        if self.shaft is None or isinstance(self.shaft, Shaft) == False:
+        if self.shaft is None or not isinstance(self.shaft, Shaft):
             return False
-        if isinstance(self.iteration, int) == False or isinstance(self.factor, int) == False:
+        if not isinstance(self.iteration, int) or isinstance(self.iteration, bool):
+            return False
+        if not isinstance(self.factor, int) or isinstance(self.factor, bool):
             return False
         return True

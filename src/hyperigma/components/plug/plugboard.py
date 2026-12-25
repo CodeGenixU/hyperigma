@@ -1,12 +1,11 @@
 """Provide the immutable runtime plugboard mapping."""
 
-from typing import Dict, Tuple
 
-from ..exceptions import PlugboardValidationError
 from ..DTO import InvalidValue
-
+from ..exceptions import PlugboardValidationError
 from .plug import Plug
 from .plug_registry import PlugRegistry
+
 
 class Plugboard:
     """
@@ -31,10 +30,10 @@ class Plugboard:
                     message="Expected a PlugRegistry instance",
                 )],
             )
-        self.plugs: Tuple[Plug, ...] = tuple(registry.plugs)
-        self._char_map: Dict[str, Plug] = dict(registry._char_map)
+        self.plugs: tuple[Plug, ...] = tuple(registry.plugs)
+        self._char_map: dict[str, Plug] = dict(registry._char_map)
         
-    def fplug(self, character: str) -> str:
+    def forward(self, character: str) -> str:
         """Pass a character through its matching plug forward.
 
         Args:
@@ -44,9 +43,9 @@ class Plugboard:
             The mapped character.
         """
         plug = self._char_map.get(character, None)
-        return plug.fplug(character) if plug else character
+        return plug.forward(character) if plug else character
 
-    def bplug(self, character: str) -> str:
+    def backward(self, character: str) -> str:
         """Pass a character through its matching plug backward.
 
         Args:
@@ -56,7 +55,7 @@ class Plugboard:
             The mapped character.
         """
         plug = self._char_map.get(character, None)
-        return plug.bplug(character) if plug else character
+        return plug.backward(character) if plug else character
 
     def __repr__(self) -> str:
         """Represent the plugboard for debugging."""
@@ -64,4 +63,4 @@ class Plugboard:
 
     def __str__(self) -> str:
         """Return a readable description of the plugboard."""
-        return f"Plugboard with plugs: {', '.join([p.plug for p in self.plugs])}"
+        return f"Plugboard with plugs: {', '.join(''.join(p.plug) for p in self.plugs)}"

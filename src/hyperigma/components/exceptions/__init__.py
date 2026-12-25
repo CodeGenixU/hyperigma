@@ -6,7 +6,7 @@ from .configuration import (
     ConfigurationLoadError,
     ConfigurationValidationError,
 )
-from .plug import PlugValidationError, PlugboardValidationError, PlugRegistryValidationError
+from .mechanism import AxleValidationError, ShaftValidationError
+from .plug import PlugboardValidationError, PlugRegistryValidationError, PlugValidationError
 from .rotor import RotorStateValidationError, RotorValidationError
-from .mechanism import ShaftValidationError, AxleValidationError
 from .validation import ComponentValidationError, ValidationError

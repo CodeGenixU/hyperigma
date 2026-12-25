@@ -1,6 +1,6 @@
 """Define shared validation exceptions for independent Enigma components."""
 
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from .enigma import EnigmaError
 
@@ -8,13 +8,13 @@ from .enigma import EnigmaError
 class ValidationError(EnigmaError):
     """Represent a validation failure with structured component details."""
 
-    component: Optional[str] = None
+    component: str | None = None
 
     def __init__(
         self,
-        message: Optional[str] = None,
-        errors: Optional[Iterable] = None,
-        component: Optional[str] = None,
+        message: str | None = None,
+        errors: Iterable | None = None,
+        component: str | None = None,
     ) -> None:
         """Initialize a validation error with optional detailed failures.
 

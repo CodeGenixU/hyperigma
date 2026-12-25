@@ -1,16 +1,16 @@
 """Manage and validate the characters supported by the Enigma machine."""
 
-from typing import Optional, List, Tuple, Set, Dict, Union
 
-from ..exceptions import CharacterSetValidationError, InvalidCharacterError
 from ..DTO import InvalidValue
+from ..exceptions import CharacterSetValidationError, InvalidCharacterError
+
 
 class CharacterSet:
     """
     Reusable component for validating and managing the character set used in the Enigma machine.
     Ensures uniqueness and single-character constraints.
     """
-    def __init__(self, characters: Union[List[str], Tuple[str, ...]]) -> None:
+    def __init__(self, characters: list[str] | tuple[str, ...]) -> None:
         """
         Initialize the character set with validation.
         
@@ -29,7 +29,7 @@ class CharacterSet:
         self.idx_to_char = {i: char for i, char in enumerate(self.characters)}
         self.size = len(self.characters)
 
-    def fcode(self, char: str) -> int:
+    def to_index(self, char: str) -> int:
         """Get the index of a character.
 
         Args:
@@ -45,7 +45,7 @@ class CharacterSet:
             raise InvalidCharacterError(f"Character '{char}' is not in the configured character set")
         return self.char_to_idx[char]
 
-    def bcode(self, index: int) -> str:
+    def to_character(self, index: int) -> str:
         """Get the character at an index.
 
         Args:
@@ -62,7 +62,7 @@ class CharacterSet:
         return self.idx_to_char[index]
 
     @staticmethod
-    def test(characters: Union[List[str], Tuple[str, ...]]) -> List[InvalidValue]:
+    def test(characters: list[str] | tuple[str, ...]) -> list[InvalidValue]:
         """Validate characters for duplicates and invalid lengths.
 
         Args:
@@ -78,7 +78,15 @@ class CharacterSet:
             errors.append(InvalidValue(
                 field="characters",
                 code="invalid_type",
-                message="Characters must be a list, tuple, or set",
+                message="Characters must be a list or tuple",
+            ))
+            return errors
+
+        if len(characters) == 0:
+            errors.append(InvalidValue(
+                field="characters",
+                code="empty_characters",
+                message="Characters cannot be empty",
             ))
             return errors
 
@@ -106,10 +114,10 @@ class CharacterSet:
 
     def __repr__(self) -> str:
         """Represent the character set with its stable index order."""
-        l = [None] * self.size
+        ordered = [None] * self.size
         for char, idx in self.char_to_idx.items():
-            l[idx] = char
-        return f"CharacterSet({l})"
+            ordered[idx] = char
+        return f"CharacterSet({ordered})"
 
     def __len__(self) -> int:
         """Return the number of configured characters."""
